@@ -1,0 +1,49 @@
+import type { NewReminder, NewTask, Reminder, ReminderDelivery, StudySession, Subject, Task, UserProfile } from '@/domain/types'
+
+/**
+ * Data access contracts. The UI only talks to these interfaces.
+ * Today they are implemented with localStorage (see localRepositories.ts);
+ * later a Supabase implementation can replace it without touching screens.
+ */
+export interface TaskRepository {
+  list(): Promise<Task[]>
+  create(input: NewTask): Promise<Task>
+  update(id: string, patch: Partial<Task>): Promise<Task>
+  remove(id: string): Promise<void>
+}
+
+export interface SessionRepository {
+  list(): Promise<StudySession[]>
+  create(session: Omit<StudySession, 'id'>): Promise<StudySession>
+}
+
+export interface SubjectRepository {
+  list(): Promise<Subject[]>
+}
+
+export interface ProfileRepository {
+  get(): Promise<UserProfile>
+  update(patch: Partial<UserProfile>): Promise<UserProfile>
+}
+
+export interface ReminderRepository {
+  list(): Promise<Reminder[]>
+  create(input: NewReminder): Promise<Reminder>
+  update(id: string, patch: Partial<Reminder>): Promise<Reminder>
+  remove(id: string): Promise<void>
+}
+
+export interface DeliveryRepository {
+  list(): Promise<ReminderDelivery[]>
+  record(delivery: Omit<ReminderDelivery, 'id'>): Promise<ReminderDelivery>
+  update(id: string, patch: Partial<ReminderDelivery>): Promise<ReminderDelivery>
+}
+
+export interface Repositories {
+  tasks: TaskRepository
+  sessions: SessionRepository
+  subjects: SubjectRepository
+  profile: ProfileRepository
+  reminders: ReminderRepository
+  deliveries: DeliveryRepository
+}

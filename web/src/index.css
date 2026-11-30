@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@fontsource/fredoka/600.css';
+@import '@fontsource/fredoka/700.css';
+
+/* Design tokens — Study Buddy */
+@theme {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-brand: 'Fredoka', 'Figtree Variable', sans-serif;
+
+  --color-ink: #2a1867; /* deep purple text */
+  --color-ink-soft: #5b4f86;
+  --color-muted: #7d7499;
+
+  --color-brand: #6a45d6;
+  --color-brand-strong: #5835c4;
+  --color-brand-soft: #9b82ec;
+
+  --color-canvas: #f7f3ff;
+  --color-lilac-50: #f3eefe;
+  --color-lilac-100: #ebe3fd;
+  --color-lilac-200: #ddd1fb;
+  --color-lilac-300: #c8b7f6;
+
+  --color-sun: #ffc93c;
+  --color-sun-soft: #fff3cf;
+  --color-sun-ink: #a66f00;
+
+  --color-danger: #f0553a;
+  --color-danger-soft: #fde3dc;
+  --color-danger-ink: #c63a20;
+
+  --color-mint: #9ee0c0;
+  --color-mint-soft: #dcf5e8;
+  --color-mint-ink: #1f8a5a;
+
+  --shadow-card: 0 1px 2px rgb(42 24 103 / 0.04), 0 6px 20px -8px rgb(42 24 103 / 0.12);
+  --shadow-pop: 0 10px 40px -10px rgb(42 24 103 / 0.35);
+  --shadow-cta: 0 8px 20px -8px rgb(106 69 214 / 0.65);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-pop-in: pop-in 260ms var(--ease-out-soft);
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-wiggle: wiggle 2.4s ease-in-out infinite;
+
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-4deg); }
+  }
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    min-height: 100dvh;
+  }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
