@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw new Error(translate(error.message))
       },
       async signUp(name, email, password) {
-        const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { name } } })
+        const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL } })
         if (error) throw new Error(translate(error.message))
         return !data.session
       },

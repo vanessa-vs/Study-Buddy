@@ -22,7 +22,7 @@ import { FocusTimerProvider } from '@/store/FocusTimer'
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Root />
       </BrowserRouter>
     </AuthProvider>
