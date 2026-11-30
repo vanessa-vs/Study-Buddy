@@ -66,7 +66,7 @@ export function RemindersPage() {
               <h2 className="mt-1 text-2xl font-extrabold tracking-tight">{next.r.title}</h2>
               <p className="mt-0.5 text-white/80">{describeSchedule(next.r, now)}</p>
             </div>
-            <RobotScreen message={next.r.message} time={next.r.time} sound={next.r.sound} className="sm:w-64" />
+            <RobotScreen message={next.r.message} time={next.r.time} sound={next.r.sound} className="sm:w-60 sm:shrink-0" />
           </div>
         </Card>
       ) : (

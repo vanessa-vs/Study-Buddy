@@ -7,6 +7,8 @@ import { defaultMessage, toDateKey } from '@/lib/reminders'
 
 interface AppState {
   ready: boolean
+  /** Set when the initial load fails (e.g. network or missing tables). */
+  error: string | null
   tasks: Task[]
   sessions: StudySession[]
   subjects: Subject[]
@@ -46,6 +48,7 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
   const [reminders, setReminders] = useState<Reminder[]>([])
   const [deliveries, setDeliveries] = useState<ReminderDelivery[]>([])
   const [ready, setReady] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     Promise.all([
@@ -63,7 +66,7 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
       setReminders(r)
       setDeliveries(d)
       setReady(true)
-    })
+    }).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [repos])
 
   const subjectName = useCallback((id: string) => subjects.find((s) => s.id === id)?.name ?? 'General', [subjects])
@@ -195,6 +198,7 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
   const value = useMemo(
     () => ({
       ready,
+      error,
       tasks,
       sessions,
       subjects,
@@ -217,6 +221,7 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
     }),
     [
       ready,
+      error,
       tasks,
       sessions,
       subjects,

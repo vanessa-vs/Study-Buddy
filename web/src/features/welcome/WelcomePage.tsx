@@ -1,13 +1,17 @@
 import { ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { BuddyMascot } from '@/components/brand/BuddyMascot'
+import { useAuth } from '@/auth/AuthProvider'
 import { Button, Eyebrow } from '@/components/ui'
 
 export const ONBOARDED_KEY = 'study-buddy:onboarded'
 
 export function WelcomePage() {
   const navigate = useNavigate()
-  const enter = () => {
+  const { enabled: withAccounts } = useAuth()
+  // With Supabase: go to sign-up / sign-in. Local mode: straight into the app.
+  const enter = (target: '/registro' | '/ingresar') => {
+    if (withAccounts) return navigate(target)
     localStorage.setItem(ONBOARDED_KEY, '1')
     navigate('/inicio', { replace: true })
   }
@@ -27,10 +31,10 @@ export function WelcomePage() {
           <span className="text-brand-soft">grandes logros.</span>
         </h1>
         <p className="mt-4 text-[17px] text-ink-soft">Organiza tus tareas, concéntrate mejor y construye hábitos que sí duran.</p>
-        <Button size="lg" block className="mt-8" onClick={enter} icon={<ArrowRight className="order-last size-5" strokeWidth={2.6} />}>
+        <Button size="lg" block className="mt-8" onClick={() => enter('/registro')} icon={<ArrowRight className="order-last size-5" strokeWidth={2.6} />}>
           Comenzar ahora
         </Button>
-        <Button variant="link" className="mt-3" onClick={enter}>
+        <Button variant="link" className="mt-3" onClick={() => enter('/ingresar')}>
           Ya tengo una cuenta
         </Button>
       </div>

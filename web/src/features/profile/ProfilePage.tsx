@@ -1,4 +1,6 @@
-import { Bluetooth, Minus, Plus, RotateCcw } from 'lucide-react'
+import { Bluetooth, LogOut, Minus, Plus, RotateCcw } from 'lucide-react'
+import { useState } from 'react'
+import { useAuth } from '@/auth/AuthProvider'
 import { BuddyMascot } from '@/components/brand/BuddyMascot'
 import { Badge, Button, Card, Eyebrow, PageTitle } from '@/components/ui'
 import { resetLocalData } from '@/data/localRepositories'
@@ -8,6 +10,7 @@ import { useAppStore } from '@/store/AppStore'
 
 export function ProfilePage() {
   const { profile, updateProfile } = useAppStore()
+  const auth = useAuth()
   if (!profile) return null
 
   const stepper = (key: keyof Pick<UserProfile, 'focusMinutes' | 'breakMinutes' | 'weeklyGoalMinutes'>, step: number, min: number, max: number) => ({
@@ -23,20 +26,8 @@ export function ProfilePage() {
       <Card className="flex items-center gap-4 p-5">
         <div className="grid size-16 place-items-center rounded-full bg-lilac-100 text-2xl font-extrabold">{profile.initials}</div>
         <div className="flex-1">
-          <label className="sr-only" htmlFor="name">
-            Nombre
-          </label>
-          <input
-            id="name"
-            value={profile.name}
-            onChange={(e) => {
-              const name = e.target.value
-              const initials = name.trim().slice(0, 2).toUpperCase() || '··'
-              updateProfile({ name, initials })
-            }}
-            className="w-full rounded-lg bg-transparent text-2xl font-extrabold outline-none focus:bg-lilac-50"
-          />
-          <p className="text-sm text-ink-soft">Estudiante</p>
+          <NameInput name={profile.name} onSave={(name) => updateProfile({ name, initials: name.slice(0, 2).toUpperCase() })} />
+          <p className="truncate text-sm text-ink-soft">{auth.session?.user.email ?? 'Modo local (sin cuenta)'}</p>
         </div>
       </Card>
 
@@ -68,6 +59,11 @@ export function ProfilePage() {
         </Card>
       </section>
 
+      {auth.enabled ? (
+        <Button variant="soft" icon={<LogOut className="size-4" />} onClick={auth.signOut}>
+          Cerrar sesión
+        </Button>
+      ) : (
       <section>
         <Eyebrow className="mb-2">Datos</Eyebrow>
         <Button
@@ -84,7 +80,33 @@ export function ProfilePage() {
           Restablecer datos de ejemplo
         </Button>
       </section>
+      )}
     </div>
+  )
+}
+
+/** Saves on blur / Enter instead of on every keystroke. */
+function NameInput({ name, onSave }: { name: string; onSave: (name: string) => void }) {
+  const [value, setValue] = useState(name)
+  const commit = () => {
+    const trimmed = value.trim()
+    if (!trimmed) return setValue(name)
+    if (trimmed !== name) onSave(trimmed)
+  }
+  return (
+    <>
+      <label className="sr-only" htmlFor="name">
+        Nombre
+      </label>
+      <input
+        id="name"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        className="w-full rounded-lg bg-transparent text-2xl font-extrabold outline-none focus:bg-lilac-50"
+      />
+    </>
   )
 }
 
