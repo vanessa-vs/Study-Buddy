@@ -5,7 +5,9 @@ Proyecto: `otzqhfcpywzvppsbwerj` (`https://otzqhfcpywzvppsbwerj.supabase.co`).
 ## Aplicar el esquema (una sola vez)
 
 1. Abre el [SQL Editor](https://supabase.com/dashboard/project/otzqhfcpywzvppsbwerj/sql/new).
-2. Pega el contenido de [`migrations/0001_init.sql`](migrations/0001_init.sql) y pulsa **Run**.
+2. Ejecuta, en orden, cada archivo de [`migrations/`](migrations/) (pegar → **Run**):
+   - `0001_init.sql` — tablas, RLS y trigger de registro.
+   - `0002_grants.sql` — permisos de las tablas para usuarios con sesión.
 
 Crea las tablas `profiles`, `subjects`, `tasks`, `study_sessions`, `devices`, `reminders` y `reminder_deliveries`,
 con Row Level Security (cada usuario solo ve sus filas). Al registrarse alguien, un trigger le crea el perfil
