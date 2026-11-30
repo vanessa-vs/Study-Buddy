@@ -124,6 +124,16 @@ export const localRepositories: Repositories = {
       save()
     },
   },
+  devices: {
+    supported: false,
+    async list() {
+      return []
+    },
+    async create() {
+      throw new Error('Vincular un robot requiere una cuenta (Supabase).')
+    },
+    async remove() {},
+  },
   deliveries: {
     async list() {
       return [...db.deliveries]

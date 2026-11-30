@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { localRepositories } from '@/data/localRepositories'
 import type { Repositories } from '@/data/repositories'
 import { robot } from '@/device/RobotConnection'
-import type { NewReminder, NewTask, Reminder, ReminderDelivery, StudySession, Subject, Task, UserProfile } from '@/domain/types'
+import type { Device, NewReminder, NewTask, Reminder, ReminderDelivery, StudySession, Subject, Task, UserProfile } from '@/domain/types'
 import { defaultMessage, toDateKey } from '@/lib/reminders'
 
 interface AppState {
@@ -27,6 +27,11 @@ interface AppState {
   removeReminder: (id: string) => Promise<void>
   /** Create, update or (with null) remove the reminder linked to a task. */
   setTaskReminder: (task: Task, offsetMinutes: number | null) => Promise<void>
+  devices: Device[]
+  devicesSupported: boolean
+  linkDevice: (name: string) => Promise<string>
+  unlinkDevice: (id: string) => Promise<void>
+  refreshDevices: () => Promise<void>
   recordDelivery: (d: Omit<ReminderDelivery, 'id'>) => Promise<ReminderDelivery>
   updateDelivery: (id: string, patch: Partial<ReminderDelivery>) => Promise<void>
 }
@@ -47,6 +52,7 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [reminders, setReminders] = useState<Reminder[]>([])
   const [deliveries, setDeliveries] = useState<ReminderDelivery[]>([])
+  const [devices, setDevices] = useState<Device[]>([])
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -58,7 +64,9 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
       repos.profile.get(),
       repos.reminders.list(),
       repos.deliveries.list(),
-    ]).then(([t, s, sub, p, r, d]) => {
+      repos.devices.list(),
+    ]).then(([t, s, sub, p, r, d, dev]) => {
+      setDevices(dev)
       setTasks(t)
       setSessions(s)
       setSubjects(sub)
@@ -177,6 +185,28 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
     [repos],
   )
 
+  /* ---------- Devices (robot) ---------- */
+  const linkDevice = useCallback(
+    async (name: string) => {
+      const { device, token } = await repos.devices.create(name)
+      setDevices((prev) => [...prev, device])
+      return token
+    },
+    [repos],
+  )
+
+  const unlinkDevice = useCallback(
+    async (id: string) => {
+      await repos.devices.remove(id)
+      setDevices((prev) => prev.filter((d) => d.id !== id))
+    },
+    [repos],
+  )
+
+  const refreshDevices = useCallback(async () => {
+    setDevices(await repos.devices.list())
+  }, [repos])
+
   /* ---------- Deliveries ---------- */
   const recordDelivery = useCallback(
     async (input: Omit<ReminderDelivery, 'id'>) => {
@@ -216,6 +246,11 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
       updateReminder,
       removeReminder,
       setTaskReminder,
+      devices,
+      devicesSupported: repos.devices.supported,
+      linkDevice,
+      unlinkDevice,
+      refreshDevices,
       recordDelivery,
       updateDelivery,
     }),
@@ -239,6 +274,11 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
       updateReminder,
       removeReminder,
       setTaskReminder,
+      devices,
+      repos,
+      linkDevice,
+      unlinkDevice,
+      refreshDevices,
       recordDelivery,
       updateDelivery,
     ],

@@ -1,12 +1,11 @@
-import { Bluetooth, LogOut, Minus, Plus, RotateCcw } from 'lucide-react'
+import { LogOut, Minus, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
-import { BuddyMascot } from '@/components/brand/BuddyMascot'
-import { Badge, Button, Card, Eyebrow, PageTitle } from '@/components/ui'
+import { Button, Card, Eyebrow, PageTitle } from '@/components/ui'
 import { resetLocalData } from '@/data/localRepositories'
-import { robot } from '@/device/RobotConnection'
 import type { UserProfile } from '@/domain/types'
 import { useAppStore } from '@/store/AppStore'
+import { RobotSection } from './RobotSection'
 
 export function ProfilePage() {
   const { profile, updateProfile } = useAppStore()
@@ -42,21 +41,7 @@ export function ProfilePage() {
 
       <section>
         <h2 className="mb-3 text-xl font-extrabold tracking-tight">Mi robot</h2>
-        <Card tone="lilac" className="flex items-center gap-4 p-5">
-          <BuddyMascot size={80} mood="sleep" />
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-lg font-extrabold">Study Buddy físico</p>
-              <Badge tone="sun">Próximamente</Badge>
-            </div>
-            <p className="mt-1 text-sm text-ink-soft">
-              Pronto podrás conectar tu robot para que te acompañe en cada sesión.
-            </p>
-          </div>
-          <Button variant="soft" size="sm" disabled icon={<Bluetooth className="size-4" />} aria-label={`Conectar robot (estado: ${robot.status})`}>
-            Conectar
-          </Button>
-        </Card>
+        <RobotSection />
       </section>
 
       {auth.enabled ? (

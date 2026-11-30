@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type {
+  Device,
   IsoWeekday,
   Priority,
   Reminder,
@@ -38,6 +39,7 @@ interface SessionRow {
 }
 
 interface ProfileRow {
+  timezone: string
   name: string
   initials: string
   weekly_goal_minutes: number
@@ -118,6 +120,7 @@ const toProfile = (r: ProfileRow): UserProfile => ({
   weeklyGoalMinutes: r.weekly_goal_minutes,
   focusMinutes: r.focus_minutes,
   breakMinutes: r.break_minutes,
+  timezone: r.timezone,
 })
 
 function fromProfile(p: Partial<UserProfile>) {
@@ -127,6 +130,7 @@ function fromProfile(p: Partial<UserProfile>) {
   if ('weeklyGoalMinutes' in p) row.weekly_goal_minutes = p.weeklyGoalMinutes
   if ('focusMinutes' in p) row.focus_minutes = p.focusMinutes
   if ('breakMinutes' in p) row.break_minutes = p.breakMinutes
+  if ('timezone' in p) row.timezone = p.timezone
   return row
 }
 
@@ -185,6 +189,24 @@ function fromDelivery(d: Partial<ReminderDelivery>) {
   return row
 }
 
+interface DeviceRow {
+  id: string
+  name: string
+  last_seen_at: string | null
+  created_at: string
+}
+
+const toDevice = (r: DeviceRow): Device => ({ id: r.id, name: r.name, lastSeenAt: isoOpt(r.last_seen_at), createdAt: iso(r.created_at) })
+
+function randomHex(bytes: number) {
+  return [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+async function sha256Hex(text: string) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 /** Throws with a readable message instead of returning `{ error }`. */
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message)
@@ -233,7 +255,14 @@ export function createSupabaseRepositories(db: SupabaseClient, userId: string): 
     },
     profile: {
       async get() {
-        return toProfile(must(await db.from('profiles').select('*').eq('id', userId).single()))
+        const profile = toProfile(must(await db.from('profiles').select('*').eq('id', userId).single()))
+        // Reminder times are entered in the browser's local time; keep the server in the same zone
+        // so the robot API computes the same instants.
+        const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone
+        if (browserTz && profile.timezone !== browserTz) {
+          return toProfile(must(await db.from('profiles').update({ timezone: browserTz }).eq('id', userId).select().single()))
+        }
+        return profile
       },
       async update(patch) {
         return toProfile(must(await db.from('profiles').update(fromProfile(patch)).eq('id', userId).select().single()))
@@ -251,6 +280,23 @@ export function createSupabaseRepositories(db: SupabaseClient, userId: string): 
       },
       async remove(id) {
         must(await db.from('reminders').delete().eq('id', id))
+      },
+    },
+    devices: {
+      supported: true,
+      async list() {
+        return must(await db.from('devices').select('id, name, last_seen_at, created_at').order('created_at')).map(toDevice)
+      },
+      async create(name) {
+        // Only the hash is stored; the plain secret goes to the robot and is never shown again.
+        const secret = randomHex(24)
+        const row = must<DeviceRow>(
+          await db.from('devices').insert({ name, secret_hash: await sha256Hex(secret) }).select('id, name, last_seen_at, created_at').single(),
+        )
+        return { device: toDevice(row), token: `${row.id}.${secret}` }
+      },
+      async remove(id) {
+        must(await db.from('devices').delete().eq('id', id))
       },
     },
     deliveries: {

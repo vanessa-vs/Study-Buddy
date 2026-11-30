@@ -18,6 +18,23 @@ y cinco materias iniciales.
 La web usa correo + contraseña. Por defecto Supabase pide **confirmar el correo** antes de ingresar
 (Authentication → Sign In / Providers → Email → *Confirm email*). Para pruebas puedes desactivarlo.
 
-## Pendiente
+## Edge Function `device-api` (API del robot)
 
-- Edge Function para el ESP32 (`GET` próximos recordatorios, `POST` confirmación), autenticada con la clave del dispositivo.
+Código: [`functions/device-api/index.ts`](functions/device-api/index.ts).
+
+**Desplegar desde el panel** (no hace falta instalar nada):
+
+1. Ve a [Edge Functions](https://supabase.com/dashboard/project/otzqhfcpywzvppsbwerj/functions) → **Deploy a new function** → **Via Editor**.
+2. Nombre: `device-api` (exactamente así).
+3. Borra el código de ejemplo, pega el contenido de `index.ts` y pulsa **Deploy function**.
+4. En la función → **Details** (o Settings), **desactiva "Verify JWT"** y guarda.
+   El robot no inicia sesión como usuario: la función comprueba su clave de dispositivo.
+
+**Endpoints** (cabecera `Authorization: Bearer <DEVICE_TOKEN>`):
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| `GET` | `/functions/v1/device-api/reminders` | `{ now, tz_offset_min, poll_after_s, items: [{ id, at, message, sound }] }` — avisos de las próximas 48 h, `at` en epoch UTC |
+| `POST` | `/functions/v1/device-api/ack` | cuerpo `{ reminder_id, at, status: "delivered" \| "seen" }` → `{ ok: true }` |
+
+La clave (`DEVICE_TOKEN = <id>.<secreto>`) se genera en la web (Perfil → Mi robot). En la base solo se guarda el SHA-256 del secreto.

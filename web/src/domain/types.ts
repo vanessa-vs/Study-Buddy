@@ -39,6 +39,16 @@ export interface UserProfile {
   weeklyGoalMinutes: number
   focusMinutes: number
   breakMinutes: number
+  /** IANA time zone used to turn reminder times into instants (e.g. America/Lima). */
+  timezone?: string
+}
+
+/** A linked Study Buddy robot (ESP32). */
+export interface Device {
+  id: string
+  name: string
+  lastSeenAt?: string
+  createdAt: string
 }
 
 export type NewTask = Omit<Task, 'id' | 'completed' | 'completedAt' | 'createdAt'>

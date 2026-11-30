@@ -1,4 +1,4 @@
-import type { NewReminder, NewTask, Reminder, ReminderDelivery, StudySession, Subject, Task, UserProfile } from '@/domain/types'
+import type { Device, NewReminder, NewTask, Reminder, ReminderDelivery, StudySession, Subject, Task, UserProfile } from '@/domain/types'
 
 /**
  * Data access contracts. The UI only talks to these interfaces.
@@ -39,6 +39,15 @@ export interface DeliveryRepository {
   update(id: string, patch: Partial<ReminderDelivery>): Promise<ReminderDelivery>
 }
 
+export interface DeviceRepository {
+  /** False when devices can't be linked (local mode has no server for the robot). */
+  readonly supported: boolean
+  list(): Promise<Device[]>
+  /** Creates a device and returns its token "<id>.<secret>". The secret is shown only once. */
+  create(name: string): Promise<{ device: Device; token: string }>
+  remove(id: string): Promise<void>
+}
+
 export interface Repositories {
   tasks: TaskRepository
   sessions: SessionRepository
@@ -46,4 +55,5 @@ export interface Repositories {
   profile: ProfileRepository
   reminders: ReminderRepository
   deliveries: DeliveryRepository
+  devices: DeviceRepository
 }
