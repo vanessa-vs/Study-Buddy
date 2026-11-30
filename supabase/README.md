@@ -8,6 +8,7 @@ Proyecto: `otzqhfcpywzvppsbwerj` (`https://otzqhfcpywzvppsbwerj.supabase.co`).
 2. Ejecuta, en orden, cada archivo de [`migrations/`](migrations/) (pegar → **Run**):
    - `0001_init.sql` — tablas, RLS y trigger de registro.
    - `0002_grants.sql` — permisos de las tablas para usuarios con sesión.
+   - `0003_service_role_grants.sql` — permisos para la función del robot (`device-api`).
 
 Crea las tablas `profiles`, `subjects`, `tasks`, `study_sessions`, `devices`, `reminders` y `reminder_deliveries`,
 con Row Level Security (cada usuario solo ve sus filas). Al registrarse alguien, un trigger le crea el perfil

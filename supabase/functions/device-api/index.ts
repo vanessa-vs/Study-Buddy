@@ -51,11 +51,16 @@ function safeEqual(a: string, b: string) {
   return diff === 0
 }
 
-async function authenticate(req: Request): Promise<Device | null> {
+/** The device for this token, null if the token is wrong, or 'db_error' if the lookup itself failed. */
+async function authenticate(req: Request): Promise<Device | null | 'db_error'> {
   const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? ''
   const [deviceId, secret] = token.split('.')
   if (!deviceId || !secret || !/^[0-9a-f-]{36}$/i.test(deviceId)) return null
-  const { data } = await db.from('devices').select('id, user_id, secret_hash').eq('id', deviceId).maybeSingle()
+  const { data, error } = await db.from('devices').select('id, user_id, secret_hash').eq('id', deviceId).maybeSingle()
+  if (error) {
+    console.error('device lookup failed:', error.message)
+    return 'db_error'
+  }
   if (!data) return null
   return safeEqual(await sha256Hex(secret), data.secret_hash) ? (data as Device) : null
 }
@@ -134,7 +139,10 @@ async function listReminders(device: Device) {
       .in('status', ['delivered', 'seen'])
       .gte('scheduled_for', from.toISOString()),
   ])
-  if (error) return json({ error: 'db_error' }, 500)
+  if (error) {
+    console.error('reminders query failed:', error.message)
+    return json({ error: 'db_error' }, 500)
+  }
 
   const tz = profile?.timezone ?? 'America/Lima'
   const done = new Set((delivered ?? []).map((d) => `${d.reminder_id}@${new Date(d.scheduled_for).getTime()}`))
@@ -190,6 +198,7 @@ async function ack(device: Device, req: Request) {
 
 Deno.serve(async (req) => {
   const device = await authenticate(req)
+  if (device === 'db_error') return json({ error: 'db_error' }, 500)
   if (!device) return json({ error: 'unauthorized' }, 401)
 
   const path = new URL(req.url).pathname.replace(/\/+$/, '')
