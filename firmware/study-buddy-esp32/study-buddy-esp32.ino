@@ -239,8 +239,10 @@ void drawFace(int cx, int cy, int s, Mood mood) {   // s ≈ radio de la cabeza
     uint16_t tear = tft.color565(70, 170, 255);
     tft.fillCircle(lx - ew / 2, ey + eh + th + 1, th, tear);
     tft.fillTriangle(lx - ew / 2 - th, ey + eh + th + 1, lx - ew / 2 + th, ey + eh + th + 1, lx - ew / 2, ey + eh - th, tear);
-  } else {
-    tft.fillRoundRect(cx - s / 6, my, mw, th, 1, C_INK);
+  } else {                                  // sonrisa curva
+    int half = max(1, s / 5), depth = max(3, s / 7);
+    for (int dx = -half; dx <= half; dx++)
+      tft.fillRect(cx + dx, my + depth - depth * dx * dx / (half * half) - 1, 1, th, C_INK);
   }
 }
 
