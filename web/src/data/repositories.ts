@@ -1,4 +1,4 @@
-import type { Device, NewReminder, NewTask, Reminder, ReminderDelivery, StudySession, Subject, Task, UserProfile } from '@/domain/types'
+import type { Device, FocusLive, NewReminder, NewTask, Reminder, ReminderDelivery, StudySession, Subject, Task, UserProfile } from '@/domain/types'
 
 /**
  * Data access contracts. The UI only talks to these interfaces.
@@ -24,6 +24,8 @@ export interface SubjectRepository {
 export interface ProfileRepository {
   get(): Promise<UserProfile>
   update(patch: Partial<UserProfile>): Promise<UserProfile>
+  /** Publishes the live focus timer for the robot (null = no session). */
+  setFocusLive(live: FocusLive | null): Promise<void>
 }
 
 export interface ReminderRepository {

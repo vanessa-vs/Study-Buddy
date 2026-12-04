@@ -121,6 +121,34 @@ function occurrences(r: ReminderRow, tz: string, from: Date, to: Date): Date[] {
   return out
 }
 
+/* ---------- Focus timer ---------- */
+
+const PAUSED_EXPIRES_MS = 30 * 60_000
+
+/** The user's live focus timer, or null. Queried apart so reminders keep working without migration 0004. */
+async function liveFocus(userId: string, now: Date) {
+  const { data, error } = await db.from('profiles').select('focus_live').eq('id', userId).single()
+  if (error) {
+    console.error('focus query failed:', error.message)
+    return null
+  }
+  const f = data?.focus_live
+  if (!f) return null
+  const running = f.status === 'running'
+  const endsAt = running ? new Date(f.endsAt).getTime() : 0
+  // A closed tab leaves the last state behind: drop finished countdowns and long-forgotten pauses.
+  if (running && !(endsAt > now.getTime())) return null
+  if (!running && now.getTime() - new Date(f.updatedAt).getTime() > PAUSED_EXPIRES_MS) return null
+  return {
+    status: running ? 'running' : 'paused',
+    phase: f.phase === 'break' ? 'break' : 'focus',
+    ends_at: Math.floor(endsAt / 1000),
+    remaining_s: Number(f.remainingSeconds) || 0,
+    total_s: Number(f.totalSeconds) || 0,
+    title: String(f.title ?? '').slice(0, 60),
+  }
+}
+
 /* ---------- Handlers ---------- */
 
 async function listReminders(device: Device) {
@@ -156,7 +184,16 @@ async function listReminders(device: Device) {
 
   await db.from('devices').update({ last_seen_at: now.toISOString() }).eq('id', device.id)
 
-  return json({ now: Math.floor(now.getTime() / 1000), tz_offset_min: tzOffsetMinutes(tz, now), poll_after_s: 60, items })
+  const focus = await liveFocus(device.user_id, now)
+
+  // Poll often enough for the robot to follow the focus timer closely.
+  return json({
+    now: Math.floor(now.getTime() / 1000),
+    tz_offset_min: tzOffsetMinutes(tz, now),
+    poll_after_s: focus ? 10 : 15,
+    items,
+    focus,
+  })
 }
 
 async function ack(device: Device, req: Request) {

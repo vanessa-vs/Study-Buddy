@@ -98,3 +98,15 @@ export interface ReminderDelivery {
 }
 
 export const REMINDER_MESSAGE_MAX = 60
+
+/** What the focus timer is doing right now; the robot mirrors it. */
+export interface FocusLive {
+  status: 'running' | 'paused'
+  phase: 'focus' | 'break'
+  /** ISO time the countdown reaches zero (only while running). */
+  endsAt?: string
+  remainingSeconds: number
+  totalSeconds: number
+  title: string
+  updatedAt: string
+}

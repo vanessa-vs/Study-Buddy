@@ -1,8 +1,12 @@
 # Firmware del robot Study Buddy (ESP32)
 
-Cada minuto el robot pide sus próximos recordatorios a la API, mantiene la hora por NTP y,
-a la hora programada, muestra el mensaje en la pantalla y hace sonar el buzzer.
-Al **tocar la pantalla** el aviso queda como *visto* (se refleja en Recordatorios → Historial).
+El robot consulta la API cada 10–15 s, mantiene la hora por NTP y, a la hora programada, muestra el aviso
+y hace sonar el buzzer.
+
+- **Aviso:** *Listo!* lo marca como visto (Recordatorios → Historial); *En 5 min* lo pospone y el robot pone cara triste.
+- **Modo enfoque:** al iniciar el temporizador en la web, el robot muestra la cuenta atrás y frases de ánimo cada 5 min.
+- **Mensajes largos:** en la pantalla de inicio se deslizan como marquesina.
+- La primera vez pide **calibrar el táctil** (toca las flechas). Para repetirlo, enciende con el dedo en la pantalla.
 
 ## Material
 
@@ -49,11 +53,13 @@ En Perfil, el robot pasará a **Conectado** en cuanto haga su primera consulta.
 - **`[api] GET /reminders -> 401`:** la clave no coincide; vuelve a vincular y copia el nuevo `DEVICE_TOKEN`.
 - **`-> 404`:** la Edge Function `device-api` no está desplegada (ver `supabase/README.md`).
 - **El buzzer no suena:** si es activo (2 pines, suena con 5 V directos), pon `BUZZER_PASSIVE 0`.
-- **No toma el táctil:** ajusta el umbral `getTouchRawZ() > 400` en `touched()`.
+- **Los botones no responden donde tocas:** vuelve a calibrar (enciende con el dedo en la pantalla).
 
 ## Limitaciones de esta versión
 
 - Las fuentes integradas no tienen tildes: «Matemáticas» se muestra «Matematicas» y se omiten «¡» y «¿».
   Para tildes reales: generar una fuente *smooth* (.vlw) con caracteres latinos y cargarla con `tft.loadFont()`.
 - TLS sin verificar certificado (`setInsecure()`), suficiente para el prototipo.
+- Un aviso pospuesto se guarda en el robot: si se reinicia, se pierde y en el historial queda como entregado.
+- El modo enfoque se controla desde la web; el robot tarda hasta 15 s en reflejar los cambios.
 - Si el robot está apagado a la hora del aviso, ese aviso se pierde (solo dispara avisos con menos de 2 min de retraso).

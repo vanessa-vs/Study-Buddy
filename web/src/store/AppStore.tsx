@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { localRepositories } from '@/data/localRepositories'
 import type { Repositories } from '@/data/repositories'
 import { robot } from '@/device/RobotConnection'
-import type { Device, NewReminder, NewTask, Reminder, ReminderDelivery, StudySession, Subject, Task, UserProfile } from '@/domain/types'
+import type { Device, NewReminder, NewTask, Reminder, ReminderDelivery, StudySession, Subject, Task, FocusLive, UserProfile } from '@/domain/types'
 import { defaultMessage, toDateKey } from '@/lib/reminders'
 
 interface AppState {
@@ -22,6 +22,7 @@ interface AppState {
   removeTask: (id: string) => Promise<void>
   addSession: (s: Omit<StudySession, 'id'>) => Promise<void>
   updateProfile: (patch: Partial<UserProfile>) => Promise<void>
+  publishFocus: (live: FocusLive | null) => Promise<void>
   addReminder: (input: NewReminder) => Promise<void>
   updateReminder: (id: string, patch: Partial<Reminder>) => Promise<void>
   removeReminder: (id: string) => Promise<void>
@@ -178,6 +179,8 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
     [repos],
   )
 
+  const publishFocus = useCallback((live: FocusLive | null) => repos.profile.setFocusLive(live), [repos])
+
   const updateProfile = useCallback(
     async (patch: Partial<UserProfile>) => {
       setProfile(await repos.profile.update(patch))
@@ -242,6 +245,7 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
       removeTask,
       addSession,
       updateProfile,
+      publishFocus,
       addReminder,
       updateReminder,
       removeReminder,
@@ -270,6 +274,7 @@ export function AppStoreProvider({ children, repos = localRepositories }: { chil
       removeTask,
       addSession,
       updateProfile,
+      publishFocus,
       addReminder,
       updateReminder,
       removeReminder,

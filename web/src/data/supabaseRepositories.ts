@@ -267,6 +267,9 @@ export function createSupabaseRepositories(db: SupabaseClient, userId: string): 
       async update(patch) {
         return toProfile(must(await db.from('profiles').update(fromProfile(patch)).eq('id', userId).select().single()))
       },
+      async setFocusLive(live) {
+        must(await db.from('profiles').update({ focus_live: live }).eq('id', userId).select('id').single())
+      },
     },
     reminders: {
       async list() {

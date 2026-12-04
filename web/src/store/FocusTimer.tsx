@@ -26,7 +26,7 @@ const Ctx = createContext<FocusTimerState | null>(null)
 
 /** Lives above the router so a session keeps running while the user browses other sections. */
 export function FocusTimerProvider({ children }: { children: ReactNode }) {
-  const { profile, tasks, addSession } = useAppStore()
+  const { profile, tasks, addSession, publishFocus } = useAppStore()
   const focusSeconds = (profile?.focusMinutes ?? 25) * 60
   const breakSeconds = (profile?.breakMinutes ?? 5) * 60
 
@@ -122,6 +122,31 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
     setDistracted(true)
     pause()
   }, [status, phase, pause])
+
+  // Mirror the timer to the robot whenever it starts, pauses, resumes or ends (not on every tick).
+  // Writes are chained so a quick pause/resume cannot arrive out of order.
+  const publishQueue = useRef(Promise.resolve())
+  const title = tasks.find((t) => t.id === taskId)?.title ?? 'Estudio libre'
+  useEffect(() => {
+    const left = endAt.current ? Math.max(0, Math.round((endAt.current - Date.now()) / 1000)) : remaining
+    const live =
+      status === 'idle'
+        ? null
+        : {
+            status,
+            phase,
+            endsAt: endAt.current ? new Date(endAt.current).toISOString() : undefined,
+            remainingSeconds: left,
+            totalSeconds: total,
+            title,
+            updatedAt: new Date().toISOString(),
+          }
+    publishQueue.current = publishQueue.current
+      .then(() => publishFocus(live))
+      .catch((e) => console.warn('No se pudo avisar al robot del modo enfoque:', e))
+    // `remaining` is deliberately left out: it changes every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, phase, total, title, publishFocus])
 
   // The robot may report distractions in the future (sensor, button…).
   useEffect(() => robot.onEvent((e) => e.type === 'distraction.detected' && reportDistraction()), [reportDistraction])

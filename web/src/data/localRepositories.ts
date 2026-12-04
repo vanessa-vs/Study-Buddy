@@ -100,6 +100,9 @@ export const localRepositories: Repositories = {
       save()
       return { ...db.profile }
     },
+    async setFocusLive() {
+      /* no robot in local mode */
+    },
   },
   reminders: {
     async list() {

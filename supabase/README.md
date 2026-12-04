@@ -9,6 +9,7 @@ Proyecto: `otzqhfcpywzvppsbwerj` (`https://otzqhfcpywzvppsbwerj.supabase.co`).
    - `0001_init.sql` — tablas, RLS y trigger de registro.
    - `0002_grants.sql` — permisos de las tablas para usuarios con sesión.
    - `0003_service_role_grants.sql` — permisos para la función del robot (`device-api`).
+   - `0004_focus_live.sql` — estado del modo enfoque para que el robot lo muestre.
 
 Crea las tablas `profiles`, `subjects`, `tasks`, `study_sessions`, `devices`, `reminders` y `reminder_deliveries`,
 con Row Level Security (cada usuario solo ve sus filas). Al registrarse alguien, un trigger le crea el perfil
@@ -35,7 +36,7 @@ Código: [`functions/device-api/index.ts`](functions/device-api/index.ts).
 
 | Método | Ruta | Respuesta |
 |---|---|---|
-| `GET` | `/functions/v1/device-api/reminders` | `{ now, tz_offset_min, poll_after_s, items: [{ id, at, message, sound }] }` — avisos de las próximas 48 h, `at` en epoch UTC |
+| `GET` | `/functions/v1/device-api/reminders` | `{ now, tz_offset_min, poll_after_s, items: [{ id, at, message, sound }], focus }` — avisos de las próximas 48 h, `at` en epoch UTC; `focus` es `null` o `{ status, phase, ends_at, remaining_s, total_s, title }` |
 | `POST` | `/functions/v1/device-api/ack` | cuerpo `{ reminder_id, at, status: "delivered" \| "seen" }` → `{ ok: true }` |
 
 La clave (`DEVICE_TOKEN = <id>.<secreto>`) se genera en la web (Perfil → Mi robot). En la base solo se guarda el SHA-256 del secreto.
