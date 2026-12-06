@@ -2,6 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { robot } from '@/device/RobotConnection'
 import { useAppStore } from './AppStore'
 
+export const MIN_FOCUS_MINUTES = 1
+export const MAX_FOCUS_MINUTES = 240
+export const clampMinutes = (m: number) => Math.min(MAX_FOCUS_MINUTES, Math.max(MIN_FOCUS_MINUTES, Math.round(m) || MIN_FOCUS_MINUTES))
+
 export type TimerStatus = 'idle' | 'running' | 'paused'
 export type TimerPhase = 'focus' | 'break'
 
@@ -14,6 +18,10 @@ interface FocusTimerState {
   distractions: number
   /** Set when a distraction paused the session; cleared on resume. */
   distracted: boolean
+  /** Length of the focus session in minutes (what the user picked, the task's estimate, or the profile default). */
+  focusMinutes: number
+  setFocusMinutes: (minutes: number) => void
+  /** Picks the task and, while idle, takes its estimated time as the session length. */
   setTask: (taskId?: string) => void
   start: () => void
   pause: () => void
@@ -27,7 +35,10 @@ const Ctx = createContext<FocusTimerState | null>(null)
 /** Lives above the router so a session keeps running while the user browses other sections. */
 export function FocusTimerProvider({ children }: { children: ReactNode }) {
   const { profile, tasks, addSession, publishFocus } = useAppStore()
-  const focusSeconds = (profile?.focusMinutes ?? 25) * 60
+  // null = follow the profile's default; otherwise what the user (or the chosen task) set.
+  const [customMinutes, setCustomMinutes] = useState<number | null>(null)
+  const focusMinutes = customMinutes ?? profile?.focusMinutes ?? 25
+  const focusSeconds = focusMinutes * 60
   const breakSeconds = (profile?.breakMinutes ?? 5) * 60
 
   const [status, setStatus] = useState<TimerStatus>('idle')
@@ -38,6 +49,16 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
   const [distracted, setDistracted] = useState(false)
   const endAt = useRef<number | null>(null)
   const startedAt = useRef<string | null>(null)
+
+  const setFocusMinutes = useCallback((m: number) => setCustomMinutes(clampMinutes(m)), [])
+  const setTask = useCallback(
+    (id?: string) => {
+      setTaskId(id)
+      const t = tasks.find((x) => x.id === id)
+      setCustomMinutes(t ? clampMinutes(t.estimatedMinutes) : null)
+    },
+    [tasks],
+  )
 
   const total = phase === 'focus' ? focusSeconds : breakSeconds
 
@@ -160,14 +181,16 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
       taskId,
       distractions,
       distracted,
-      setTask: setTaskId,
+      focusMinutes,
+      setFocusMinutes,
+      setTask,
       start,
       pause,
       resume,
       finish,
       reportDistraction,
     }),
-    [status, phase, total, remaining, taskId, distractions, distracted, start, pause, resume, finish, reportDistraction],
+    [status, phase, total, remaining, taskId, distractions, distracted, focusMinutes, setFocusMinutes, setTask, start, pause, resume, finish, reportDistraction],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
